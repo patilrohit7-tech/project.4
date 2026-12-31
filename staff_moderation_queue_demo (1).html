@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Youth Feedback | Staff Moderation Demo</title>
+<style>
+:root{--navy:#172554;--blue:#3157d5;--bg:#f4f6fb;--ink:#172033;--muted:#64748b;--green:#16834a;--red:#b42332;--amber:#9a6700}
+*{box-sizing:border-box}body{margin:0;font-family:Inter,Segoe UI,Arial,sans-serif;background:var(--bg);color:var(--ink)}
+header{background:var(--navy);color:white;padding:22px 5%;display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+header h1{font-size:21px;margin:0}header p{margin:5px 0 0;color:#cbd5e1;font-size:13px}
+main{max-width:1100px;margin:28px auto;padding:0 18px}.tabs{display:flex;gap:10px;margin-bottom:22px}
+button{border:0;border-radius:9px;padding:11px 15px;font-weight:650;cursor:pointer;font-size:14px}
+.tab{background:#e2e8f0;color:#243047}.tab.active{background:var(--blue);color:white}
+.panel{background:white;border:1px solid #e2e8f0;border-radius:15px;padding:22px;box-shadow:0 5px 20px #1725540a}
+.hidden{display:none!important}.notice{padding:12px 14px;border-radius:9px;background:#eef2ff;color:#273c87;font-size:13px;margin:12px 0 18px}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:18px 0}
+.stat{background:#f8fafc;padding:15px;border-radius:10px;border:1px solid #e5eaf2}.stat strong{font-size:25px;display:block}.stat span{font-size:12px;color:var(--muted)}
+.entry{border:1px solid #e2e8f0;border-radius:12px;padding:17px;margin:13px 0}.entrytop{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}.entry h3{margin:0 0 8px;font-size:16px}.meta{font-size:12px;color:var(--muted);display:flex;gap:8px;flex-wrap:wrap;margin:8px 0 12px}
+.tag{background:#eef2ff;color:#3949ab;padding:4px 8px;border-radius:20px}.status{font-weight:700;font-size:12px}.pending{color:var(--amber)}.approved{color:var(--green)}.rejected{color:var(--red)}
+textarea,input,select{width:100%;padding:11px;border:1px solid #cbd5e1;border-radius:8px;font:inherit;margin:7px 0 13px}textarea{min-height:100px;resize:vertical}
+.primary{background:var(--blue);color:white}.approve{background:#e1f5e9;color:#126638}.reject{background:#fde8e8;color:#9f1d2b}.secondary{background:#e8edf5;color:#25334d}
+.actions{display:flex;gap:9px;flex-wrap:wrap;margin-top:12px}.reason{font-size:12px;color:var(--muted);margin-top:9px}
+footer{text-align:center;color:var(--muted);font-size:12px;padding:28px}
+@media(max-width:600px){.stats{grid-template-columns:1fr 1fr}.panel{padding:15px}}
+</style>
+</head>
+<body>
+<header><div><h1>Youth Feedback & Safety</h1><p>Idea and feedback channel · Moderation prototype</p></div><span>STAFF DEMO</span></header>
+<main>
+<div class="tabs"><button class="tab active" id="staffTab" onclick="showView('staff')">Staff moderation</button><button class="tab" id="publicTab" onclick="showView('public')">Youth-facing page</button></div>
+<section id="staffView" class="panel">
+<h2>Staff moderation queue</h2><p>Review submissions before anything is published publicly.</p>
+<div class="notice"><b>Demo sign-in:</b> Staff test access only. This is not production authentication or security.</div>
+<div id="login"><label>Demo staff username</label><input id="username" value="staff-demo"><label>Demo passcode</label><input id="passcode" type="password" value="demo123"><button class="primary" onclick="login()">Sign in to demo queue</button><p id="loginMsg" class="reason">Use the displayed demo credentials: staff-demo / demo123</p></div>
+<div id="queueArea" class="hidden"><div class="stats"><div class="stat"><strong id="pendingCount">0</strong><span>Pending review</span></div><div class="stat"><strong id="approvedCount">0</strong><span>Approved</span></div><div class="stat"><strong id="rejectedCount">0</strong><span>Rejected</span></div></div>
+<div class="entry"><h3>Add simulated submission</h3><label>Feedback type</label><select id="newType"><option>Idea</option><option>Feedback</option><option>Question</option><option>Safety concern</option></select><label>Submission text</label><textarea id="newText" placeholder="Enter example feedback for testing..."></textarea><label><input type="checkbox" id="newAnon" checked style="width:auto;margin-right:8px">Submit anonymously</label><button class="primary" onclick="addEntry()">Add to pending queue</button></div>
+<h3>Submissions awaiting review</h3><div id="pendingList"></div><h3>Reviewed submissions</h3><div id="reviewedList"></div><button class="secondary" onclick="resetDemo()">Reset sample data</button></div>
+</section>
+<section id="publicView" class="panel hidden"><h2>Youth-facing feedback page</h2><p>Only staff-approved submissions are displayed here.</p><div class="notice">Pending and rejected submissions are intentionally hidden from this page.</div><div id="publicList"></div><div class="entry"><h3>Send feedback (simulation)</h3><label>Type</label><select id="publicType"><option>Idea</option><option>Feedback</option><option>Question</option><option>Safety concern</option></select><label>Your message</label><textarea id="publicText" placeholder="Share an idea or feedback..."></textarea><label><input type="checkbox" id="publicAnon" checked style="width:auto;margin-right:8px">Keep my submission anonymous</label><button class="primary" onclick="publicSubmit()">Submit for staff review</button><p id="publicMsg" class="reason"></p></div></section>
+</main><footer>Prototype only · Browser-local sample data · Do not enter real names, contact details, or sensitive disclosures.</footer>
+<script>
+const KEY='youthModerationDemoV1';
+const samples=[
+{id:1,type:'Idea',text:'Could we have a quiet study and wellbeing space during lunch?',anonymous:true,status:'pending',reason:''},
+{id:2,type:'Feedback',text:'The workshop was useful. A short recap sheet would help.',anonymous:false,status:'pending',reason:''},
+{id:3,type:'Question',text:'Where can students find information about getting support?',anonymous:true,status:'pending',reason:''},
+{id:4,type:'Safety concern',text:'Example simulated concern: a student says they feel uncomfortable in a group activity.',anonymous:true,status:'pending',reason:''}
+];
+let data=JSON.parse(localStorage.getItem(KEY)||'null')||samples;
+function save(){localStorage.setItem(KEY,JSON.stringify(data));render()}
+function login(){if(document.getElementById('username').value==='staff-demo'&&document.getElementById('passcode').value==='demo123'){document.getElementById('login').classList.add('hidden');document.getElementById('queueArea').classList.remove('hidden');render()}else document.getElementById('loginMsg').textContent='Demo credentials do not match. Try staff-demo / demo123.'}
+function showView(v){document.getElementById('staffView').classList.toggle('hidden',v!=='staff');document.getElementById('publicView').classList.toggle('hidden',v!=='public');document.getElementById('staffTab').classList.toggle('active',v==='staff');document.getElementById('publicTab').classList.toggle('active',v==='public');render()}
+function addEntry(){let t=document.getElementById('newText').value.trim();if(!t)return alert('Enter sample submission text first.');data.unshift({id:Date.now(),type:document.getElementById('newType').value,text:t,anonymous:document.getElementById('newAnon').checked,status:'pending',reason:''});document.getElementById('newText').value='';save()}
+function publicSubmit(){let t=document.getElementById('publicText').value.trim();if(!t){document.getElementById('publicMsg').textContent='Please enter a message.';return}data.unshift({id:Date.now(),type:document.getElementById('publicType').value,text:t,anonymous:document.getElementById('publicAnon').checked,status:'pending',reason:''});document.getElementById('publicText').value='';save();document.getElementById('publicMsg').textContent='Submitted for staff review. It will not appear publicly until approved.'}
+function moderate(id,status){let reason=document.getElementById('reason-'+id).value.trim();let item=data.find(x=>x.id===id);item.status=status;item.reason=reason|| (status==='approved'?'Approved by staff.':'Rejected by staff; no reason entered.');save()}
+function card(x,staff){return `<article class="entry"><div class="entrytop"><h3>${esc(x.type)} submission #${x.id}</h3><span class="status ${x.status}">${x.status.toUpperCase()}</span></div><div class="meta"><span class="tag">${esc(x.type)}</span><span class="tag">${x.anonymous?'Anonymous':'Identified (demo)'}</span></div><p>${esc(x.text)}</p>${staff&&x.status==='pending'?`<label>Reason / moderation note</label><input id="reason-${x.id}" placeholder="Optional: brief reason or status note"><div class="actions"><button class="approve" onclick="moderate(${x.id},'approved')">✓ Approve</button><button class="reject" onclick="moderate(${x.id},'rejected')">✕ Reject</button></div>`:x.reason?`<p class="reason">Staff note: ${esc(x.reason)}</p>`:''}</article>`}
+function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function render(){let p=data.filter(x=>x.status==='pending'),r=data.filter(x=>x.status!=='pending');document.getElementById('pendingCount').textContent=p.length;document.getElementById('approvedCount').textContent=data.filter(x=>x.status==='approved').length;document.getElementById('rejectedCount').textContent=data.filter(x=>x.status==='rejected').length;document.getElementById('pendingList').innerHTML=p.length?p.map(x=>card(x,true)).join(''):'<p>No pending submissions.</p>';document.getElementById('reviewedList').innerHTML=r.length?r.map(x=>card(x,false)).join(''):'<p>No reviewed submissions yet.</p>';let pub=data.filter(x=>x.status==='approved');document.getElementById('publicList').innerHTML=pub.length?pub.map(x=>card(x,false)).join(''):'<p>No approved feedback is published yet.</p>'}
+function resetDemo(){if(confirm('Reset all local submissions to the original simulated examples?')){data=samples.map(x=>({...x}));save()}}
+render();
+</script>
+</body>
+</html>
